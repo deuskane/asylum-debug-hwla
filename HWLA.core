@@ -28,9 +28,13 @@ CAPI=2:
 #                               comments in the --args-file files ; copied
 #                               to hwla/ in the work root of the users ;
 #                               --merge (one VCD, gray between the captures)
+# 2026-12-10  3.1.1    mrosiere One target per scenario in every
+#                               configuration (sim_<configuration>_<test>),
+#                               tb_hwla : stimuli restarted before each
+#                               scenario
 #-----------------------------------------------------------------------------
 
-name        : asylum:debug:HWLA:3.1.0
+name        : asylum:debug:HWLA:3.1.1
 description : Hardware Logic Analyzer
 
 #=========================================
