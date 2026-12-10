@@ -28,9 +28,13 @@ CAPI=2:
 #                               comments in the --args-file files ; copied
 #                               to hwla/ in the work root of the users ;
 #                               --merge (one VCD, gray between the captures)
+# 2026-12-10  3.1.1    mrosiere One target per scenario in every
+#                               configuration (sim_<configuration>_<test>),
+#                               tb_hwla : stimuli restarted before each
+#                               scenario
 #-----------------------------------------------------------------------------
 
-name        : asylum:debug:HWLA:3.1.0
+name        : asylum:debug:HWLA:3.1.1
 description : Hardware Logic Analyzer
 
 #=========================================
@@ -277,10 +281,11 @@ targets:
   # samples, 16-bit timestamp, changes only, extraction clock slower) :
   # sim_basic (build only) and one sim_basic_<test> target per scenario
   # (frozen does not apply : 16-bit timestamp with changes only). The
-  # other configurations (sim_<configuration>) run every scenario that
-  # applies to them. Each target repeats the generics of its
-  # configuration : FuseSoC replaces the parameters list of an inherited
-  # target. Generated.
+  # other configurations have one sim_<configuration>_<test> target per
+  # scenario that applies to them (a custom list : --TESTS_LIST on any
+  # of them). Each target repeats the generics of its configuration :
+  # FuseSoC replaces the parameters list of an inherited target.
+  # Generated.
   #---------------------------------------
   sim_basic: &sim_hwla
     << : *default
@@ -502,12 +507,16 @@ targets:
       - EXTRACT_CLK_PERIOD=18
 
   #---------------------------------------
-  sim_pre_trigger_0:
+  # Configuration pre_trigger_0 : 8 probes, 16 samples, no pre-trigger
+  # sample, 8-bit timestamp, changes only, 2 beats of 8 bits, extraction
+  # clock faster
+  #---------------------------------------
+  sim_pre_trigger_0_reset_values:
   #---------------------------------------
     << : *sim_hwla
-    description     : Simulation of hwla (pre_trigger_0), 8 probes, 16 samples, no pre-trigger sample, 8-bit timestamp, changes only, 2 beats of 8 bits, extraction clock faster, every scenario
+    description     : Simulation of hwla (pre_trigger_0) - outputs after the reset
     parameters      :
-      - TESTS_LIST=reset_values,not_armed,capture,level_trigger,late_trigger,back_pressure,stall,continuous,sparse,async_reset
+      - TESTS_LIST=reset_values
       - NB_PROBE=8
       - DEPTH=16
       - PRE_TRIGGER=0
@@ -518,12 +527,160 @@ targets:
       - EXTRACT_CLK_PERIOD=8
 
   #---------------------------------------
-  sim_pre_trigger_max:
+  sim_pre_trigger_0_not_armed:
   #---------------------------------------
     << : *sim_hwla
-    description     : Simulation of hwla (pre_trigger_max), 33 probes, 64 samples, no post-trigger sample, 4-bit timestamp, changes only, 3 beats of 16 bits, extraction clock much slower, every scenario
+    description     : Simulation of hwla (pre_trigger_0) - trigger ignored while not armed
     parameters      :
-      - TESTS_LIST=reset_values,not_armed,capture,pre_trigger_ignored,level_trigger,late_trigger,back_pressure,stall,continuous,sparse,frozen,first_sample,async_reset
+      - TESTS_LIST=not_armed
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_capture:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - single capture
+    parameters      :
+      - TESTS_LIST=capture
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_level_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - level trigger already high at the arm
+    parameters      :
+      - TESTS_LIST=level_trigger
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_late_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - trigger after 3 turns of the circular buffer
+    parameters      :
+      - TESTS_LIST=late_trigger
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_back_pressure:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - random back pressure
+    parameters      :
+      - TESTS_LIST=back_pressure
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_stall:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - long stall, arm_i and trigger ignored during the extraction
+    parameters      :
+      - TESTS_LIST=stall
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_continuous:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - continuous captures (arm_i held high)
+    parameters      :
+      - TESTS_LIST=continuous
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_sparse:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - sparse probes
+    parameters      :
+      - TESTS_LIST=sparse
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  sim_pre_trigger_0_async_reset:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_0) - asynchronous reset during an extraction
+    parameters      :
+      - TESTS_LIST=async_reset
+      - NB_PROBE=8
+      - DEPTH=16
+      - PRE_TRIGGER=0
+      - TIMESTAMP_WIDTH=8
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=8
+      - TRIG_CLK_PERIOD=26
+      - EXTRACT_CLK_PERIOD=8
+
+  #---------------------------------------
+  # Configuration pre_trigger_max : 33 probes, 64 samples, no post-trigger
+  # sample, 4-bit timestamp, changes only, 3 beats of 16 bits, extraction
+  # clock much slower
+  #---------------------------------------
+  sim_pre_trigger_max_reset_values:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - outputs after the reset
+    parameters      :
+      - TESTS_LIST=reset_values
       - NB_PROBE=33
       - DEPTH=64
       - PRE_TRIGGER=63
@@ -534,12 +691,207 @@ targets:
       - EXTRACT_CLK_PERIOD=34
 
   #---------------------------------------
-  sim_same_period:
+  sim_pre_trigger_max_not_armed:
   #---------------------------------------
     << : *sim_hwla
-    description     : Simulation of hwla (same_period), 16 probes, 128 samples, 64 pre-trigger samples, no timestamp, every sample stored, same period for both clocks, every scenario
+    description     : Simulation of hwla (pre_trigger_max) - trigger ignored while not armed
     parameters      :
-      - TESTS_LIST=reset_values,not_armed,capture,pre_trigger_ignored,level_trigger,late_trigger,back_pressure,stall,continuous,sparse,frozen,first_sample,async_reset
+      - TESTS_LIST=not_armed
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_capture:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - single capture
+    parameters      :
+      - TESTS_LIST=capture
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_pre_trigger_ignored:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - triggers ignored during the pre-trigger samples
+    parameters      :
+      - TESTS_LIST=pre_trigger_ignored
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_level_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - level trigger already high at the arm
+    parameters      :
+      - TESTS_LIST=level_trigger
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_late_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - trigger after 3 turns of the circular buffer
+    parameters      :
+      - TESTS_LIST=late_trigger
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_back_pressure:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - random back pressure
+    parameters      :
+      - TESTS_LIST=back_pressure
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_stall:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - long stall, arm_i and trigger ignored during the extraction
+    parameters      :
+      - TESTS_LIST=stall
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_continuous:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - continuous captures (arm_i held high)
+    parameters      :
+      - TESTS_LIST=continuous
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_sparse:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - sparse probes
+    parameters      :
+      - TESTS_LIST=sparse
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_frozen:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - frozen probes, samples stored at the timestamp 0 only
+    parameters      :
+      - TESTS_LIST=frozen
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_first_sample:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - first sample equal to the last stored sample
+    parameters      :
+      - TESTS_LIST=first_sample
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  sim_pre_trigger_max_async_reset:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (pre_trigger_max) - asynchronous reset during an extraction
+    parameters      :
+      - TESTS_LIST=async_reset
+      - NB_PROBE=33
+      - DEPTH=64
+      - PRE_TRIGGER=63
+      - TIMESTAMP_WIDTH=4
+      - CHANGE_ONLY=true
+      - TDATA_WIDTH=16
+      - TRIG_CLK_PERIOD=6
+      - EXTRACT_CLK_PERIOD=34
+
+  #---------------------------------------
+  # Configuration same_period : 16 probes, 128 samples, 64 pre-trigger
+  # samples, no timestamp, every sample stored, same period for both clocks
+  #---------------------------------------
+  sim_same_period_reset_values:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - outputs after the reset
+    parameters      :
+      - TESTS_LIST=reset_values
       - NB_PROBE=16
       - DEPTH=128
       - PRE_TRIGGER=64
@@ -550,12 +902,208 @@ targets:
       - EXTRACT_CLK_PERIOD=10
 
   #---------------------------------------
-  sim_all_samples:
+  sim_same_period_not_armed:
   #---------------------------------------
     << : *sim_hwla
-    description     : Simulation of hwla (all_samples), 8 probes, 32 samples, 16 pre-trigger samples, 16-bit timestamp, every sample stored, 32-bit tdata, extraction clock faster, every scenario
+    description     : Simulation of hwla (same_period) - trigger ignored while not armed
     parameters      :
-      - TESTS_LIST=reset_values,not_armed,capture,pre_trigger_ignored,level_trigger,late_trigger,back_pressure,stall,continuous,sparse,frozen,first_sample,async_reset
+      - TESTS_LIST=not_armed
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_capture:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - single capture
+    parameters      :
+      - TESTS_LIST=capture
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_pre_trigger_ignored:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - triggers ignored during the pre-trigger samples
+    parameters      :
+      - TESTS_LIST=pre_trigger_ignored
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_level_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - level trigger already high at the arm
+    parameters      :
+      - TESTS_LIST=level_trigger
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_late_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - trigger after 3 turns of the circular buffer
+    parameters      :
+      - TESTS_LIST=late_trigger
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_back_pressure:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - random back pressure
+    parameters      :
+      - TESTS_LIST=back_pressure
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_stall:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - long stall, arm_i and trigger ignored during the extraction
+    parameters      :
+      - TESTS_LIST=stall
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_continuous:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - continuous captures (arm_i held high)
+    parameters      :
+      - TESTS_LIST=continuous
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_sparse:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - sparse probes
+    parameters      :
+      - TESTS_LIST=sparse
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_frozen:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - frozen probes, samples stored at the timestamp 0 only
+    parameters      :
+      - TESTS_LIST=frozen
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_first_sample:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - first sample equal to the last stored sample
+    parameters      :
+      - TESTS_LIST=first_sample
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_same_period_async_reset:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (same_period) - asynchronous reset during an extraction
+    parameters      :
+      - TESTS_LIST=async_reset
+      - NB_PROBE=16
+      - DEPTH=128
+      - PRE_TRIGGER=64
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  # Configuration all_samples : 8 probes, 32 samples, 16 pre-trigger
+  # samples, 16-bit timestamp, every sample stored, 32-bit tdata, extraction
+  # clock faster
+  #---------------------------------------
+  sim_all_samples_reset_values:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - outputs after the reset
+    parameters      :
+      - TESTS_LIST=reset_values
       - NB_PROBE=8
       - DEPTH=32
       - PRE_TRIGGER=16
@@ -566,12 +1114,384 @@ targets:
       - EXTRACT_CLK_PERIOD=10
 
   #---------------------------------------
-  sim_min:
+  sim_all_samples_not_armed:
   #---------------------------------------
     << : *sim_hwla
-    description     : Simulation of hwla (min), generics of lint_ghdl_synth_min (1 probe, 2 samples, 1 pre-trigger sample, no timestamp, every sample stored), extraction clock 10 times slower (handshake longer than a capture), every scenario
+    description     : Simulation of hwla (all_samples) - trigger ignored while not armed
     parameters      :
-      - TESTS_LIST=reset_values,not_armed,capture,level_trigger,late_trigger,back_pressure,stall,continuous,sparse,frozen,first_sample,async_reset
+      - TESTS_LIST=not_armed
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_capture:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - single capture
+    parameters      :
+      - TESTS_LIST=capture
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_pre_trigger_ignored:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - triggers ignored during the pre-trigger samples
+    parameters      :
+      - TESTS_LIST=pre_trigger_ignored
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_level_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - level trigger already high at the arm
+    parameters      :
+      - TESTS_LIST=level_trigger
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_late_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - trigger after 3 turns of the circular buffer
+    parameters      :
+      - TESTS_LIST=late_trigger
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_back_pressure:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - random back pressure
+    parameters      :
+      - TESTS_LIST=back_pressure
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_stall:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - long stall, arm_i and trigger ignored during the extraction
+    parameters      :
+      - TESTS_LIST=stall
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_continuous:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - continuous captures (arm_i held high)
+    parameters      :
+      - TESTS_LIST=continuous
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_sparse:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - sparse probes
+    parameters      :
+      - TESTS_LIST=sparse
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_frozen:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - frozen probes, samples stored at the timestamp 0 only
+    parameters      :
+      - TESTS_LIST=frozen
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_first_sample:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - first sample equal to the last stored sample
+    parameters      :
+      - TESTS_LIST=first_sample
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  sim_all_samples_async_reset:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (all_samples) - asynchronous reset during an extraction
+    parameters      :
+      - TESTS_LIST=async_reset
+      - NB_PROBE=8
+      - DEPTH=32
+      - PRE_TRIGGER=16
+      - TIMESTAMP_WIDTH=16
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=32
+      - TRIG_CLK_PERIOD=14
+      - EXTRACT_CLK_PERIOD=10
+
+  #---------------------------------------
+  # Configuration min : generics of lint_ghdl_synth_min (1 probe, 2 samples,
+  # 1 pre-trigger sample, no timestamp, every sample stored), extraction
+  # clock 10 times slower (handshake longer than a capture)
+  #---------------------------------------
+  sim_min_reset_values:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - outputs after the reset
+    parameters      :
+      - TESTS_LIST=reset_values
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_not_armed:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - trigger ignored while not armed
+    parameters      :
+      - TESTS_LIST=not_armed
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_capture:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - single capture
+    parameters      :
+      - TESTS_LIST=capture
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_level_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - level trigger already high at the arm
+    parameters      :
+      - TESTS_LIST=level_trigger
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_late_trigger:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - trigger after 3 turns of the circular buffer
+    parameters      :
+      - TESTS_LIST=late_trigger
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_back_pressure:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - random back pressure
+    parameters      :
+      - TESTS_LIST=back_pressure
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_stall:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - long stall, arm_i and trigger ignored during the extraction
+    parameters      :
+      - TESTS_LIST=stall
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_continuous:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - continuous captures (arm_i held high)
+    parameters      :
+      - TESTS_LIST=continuous
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_sparse:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - sparse probes
+    parameters      :
+      - TESTS_LIST=sparse
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_frozen:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - frozen probes, samples stored at the timestamp 0 only
+    parameters      :
+      - TESTS_LIST=frozen
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_first_sample:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - first sample equal to the last stored sample
+    parameters      :
+      - TESTS_LIST=first_sample
+      - NB_PROBE=1
+      - DEPTH=2
+      - PRE_TRIGGER=1
+      - TIMESTAMP_WIDTH=0
+      - CHANGE_ONLY=false
+      - TDATA_WIDTH=0
+      - TRIG_CLK_PERIOD=10
+      - EXTRACT_CLK_PERIOD=100
+
+  #---------------------------------------
+  sim_min_async_reset:
+  #---------------------------------------
+    << : *sim_hwla
+    description     : Simulation of hwla (min) - asynchronous reset during an extraction
+    parameters      :
+      - TESTS_LIST=async_reset
       - NB_PROBE=1
       - DEPTH=2
       - PRE_TRIGGER=1

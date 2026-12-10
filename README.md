@@ -296,7 +296,7 @@ This IP has no software-visible registers: the captures are read on the host wit
 
 ### Scenarios (`TESTS_LIST`)
 
-The scenarios of `tb_hwla` are chosen at run time with the generic `TESTS_LIST`: names separated by `,` without space (`capture,async_reset,capture`), a name may be repeated. The sequencer first checks every name (an unknown name, or a scenario that does not apply to the generics, is a `TB_ERROR` before any scenario runs), then for each scenario puts the stimuli back to idle, drives a reset pulse of both domains, logs `TEST <i>/<N> : <name>` and runs it: each scenario starts from reset. The empty list (default) only compiles and elaborates the testbench. The list is parsed with `list_length` / `list_item` / `list_contains` of `asylum.string_pkg` (`asylum:utils:pkg` >= 1.10.0).
+The scenarios of `tb_hwla` are chosen at run time with the generic `TESTS_LIST`: names separated by `,` without space (`capture,async_reset,capture`), a name may be repeated. The sequencer first checks every name (an unknown name, or a scenario that does not apply to the generics, is a `TB_ERROR` before any scenario runs), then for each scenario puts the stimuli back to idle, stops both clocks and starts them together (the probes restart from the sample 0 with the initial seeds), drives a reset pulse of both domains, logs `TEST <i>/<N> : <name>` and runs it: each scenario starts from reset and sees the same stimuli alone and in a list. The empty list (default) only compiles and elaborates the testbench. The list is parsed with `list_length` / `list_item` / `list_contains` of `asylum.string_pkg` (`asylum:utils:pkg` >= 1.10.0).
 
 Checks counted as the `=> OK` lines of the log, configuration `basic`; the sample by sample comparison of each capture (`DEPTH` checks) and the AXI-Stream protocol monitor are silent (`ID_NEVER`), not counted.
 
@@ -334,14 +334,14 @@ Configurations (generics of the targets; `NB_PROBE` of `tb_hwla` sizes the probe
 | `default` | `hwla` | HDL fileset (not a simulation) |
 | `sim_basic` | `tb_hwla` | Reference configuration `basic`: build and elaboration only (`TESTS_LIST` empty), base of the scenario targets and of the list runs |
 | `sim_basic_<name>` | `tb_hwla` | One target per scenario of the configuration `basic`: `sim_basic_reset_values`, `_not_armed`, `_capture`, `_pre_trigger_ignored`, `_level_trigger`, `_late_trigger`, `_back_pressure`, `_stall`, `_continuous`, `_sparse`, `_first_sample`, `_async_reset` (181 checks in all) |
-| `sim_pre_trigger_0`, `sim_pre_trigger_max`, `sim_same_period`, `sim_all_samples`, `sim_min` | `tb_hwla` | The other configurations, every scenario that applies |
+| `sim_<config>_<name>` | `tb_hwla` | One target per scenario that applies to each other configuration (`pre_trigger_0`, `pre_trigger_max`, `same_period`, `all_samples`, `min`, see the table of the configurations): e.g. `sim_pre_trigger_max_capture`, `sim_min_sparse` (61 targets) |
 | `sim_uart` | `tb_hwla_uart` | HWLA on `uart_tx_axis`, 32 samples, 8 pre-trigger samples, 16-bit timestamp, changes only (3 bytes per sample), then VCD rebuilt and checked (`post_run` hooks), 5 checks |
 | `sim_uart_no_timestamp` | `tb_hwla_uart` | Same, 64 samples, 16 pre-trigger samples, no timestamp, every sample stored (1 byte per sample), 5 checks |
 | `lint_ghdl` | `asylum.hwla_wrapper` | GHDL `-Wall` analysis and elaboration of [syn/hwla_wrapper.vhd](syn/hwla_wrapper.vhd) |
 | `lint_ghdl_synth_<config>` | `asylum.hwla_wrapper` | `ghdl --synth` check (no latch, synthesizable) for 6 generic configurations: `default`, `pre_trigger_0`, `pre_trigger_max`, `all_samples`, `uart`, `min` |
 | `syn_<config>` | `asylum.hwla_wrapper` | Synthesis with Yosys, Artix-7 and sky130 (see [Resources](#resources)), same 6 configurations as `lint_ghdl_synth_<config>` |
 
-The reference configuration of a testbench has a build-only base target and one target per scenario: one CI job per scenario, a failure is isolated. Every other configuration has one target that runs its whole list: the `TEST <i>/<N>` header names a failing scenario. FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
+Every configuration has one target per scenario: one CI job per scenario, a failure is isolated. The reference configuration also has a build-only base target. Any of these targets runs a custom list with `--TESTS_LIST` (see How to Run). FuseSoC replaces the `parameters` list of an inherited target, so each target repeats the generics of its configuration.
 
 Every `sim_*`, `lint_*` and `syn_*` target is a job of the [GitHub CI](https://github.com/deuskane/asylum-debug-hwla/actions/workflows/ci.yml), run in the [asylum-env](https://github.com/deuskane/asylum-ci) image (GHDL, FuseSoC, UVVM, Yosys). The `sim`, `lint` and `syn` badges count the passed and failed targets of the last run on `main`.
 
@@ -352,7 +352,7 @@ From a clone of [asylum-project](https://github.com/deuskane/asylum-project) (GH
 ```bash
 make help                        # variables, rules and targets
 make sim_basic_capture           # one scenario, log in log/
-make sim_pre_trigger_max         # every scenario of a configuration
+make TARGETS_FILTER=^sim_pre_trigger_max_ nonreg_sim   # every scenario of a configuration
 make nonreg_sim                  # every sim_* target
 make nonreg_lint                 # every lint_* target
 make nonreg_syn                  # every syn_* target (Yosys, figures of Resources)
@@ -363,17 +363,17 @@ To run a list of scenarios, build the testbench once, then run the list without 
 
 ```bash
 make sim_basic                   # build and elaboration (TESTS_LIST empty)
-fusesoc --cores-root . run --build-root build --no-export --run --target sim_basic asylum:debug:HWLA:3.0.0 --TESTS_LIST=capture,async_reset,capture
+fusesoc --cores-root . run --build-root build --no-export --run --target sim_basic asylum:debug:HWLA:3.1.1 --TESTS_LIST=capture,async_reset,capture
 ```
 
 or in the build directory of the target. `EXTRA_OPTIONS` replaces every generic set by the target: repeat the generics of the configuration, else their default values (`basic`) apply:
 
 ```bash
-cd build/asylum_debug_HWLA_3.0.0/sim_basic-ghdl
+cd build/asylum_debug_HWLA_3.1.1/sim_basic-ghdl
 make run EXTRA_OPTIONS="-gTESTS_LIST=frozen,capture -gNB_PROBE=8 -gDEPTH=32 -gPRE_TRIGGER=16 -gTIMESTAMP_WIDTH=16 -gCHANGE_ONLY=false -gTDATA_WIDTH=32 -gTRIG_CLK_PERIOD=14 -gEXTRACT_CLK_PERIOD=10"
 ```
 
-To add a scenario: a package `tb_hwla_<name>_pkg` with a procedure `run` (in the `sim_basic` fileset), its name in `C_TESTS` (and in `test_applies` if it does not apply to every configuration) and its case in `run_test` of [tb_hwla_tests_pkg](sim/basic/tb_hwla_tests_pkg.vhd), a `sim_basic_<name>` target and the name in the `TESTS_LIST` of the other configurations in [HWLA.core](HWLA.core), then `make mk/targets.txt` and `make ci_generate`.
+To add a scenario: a package `tb_hwla_<name>_pkg` with a procedure `run` (in the `sim_basic` fileset), its name in `C_TESTS` (and in `test_applies` if it does not apply to every configuration) and its case in `run_test` of [tb_hwla_tests_pkg](sim/basic/tb_hwla_tests_pkg.vhd), a `sim_<config>_<name>` target in each configuration it applies to in [HWLA.core](HWLA.core), then `make mk/targets.txt` and `make ci_generate`.
 
 Outside the CI, GHDL writes a waveform `dut.fst`. `sim_uart*` also leave `hwla_uart.hex`, `hwla_uart_ref.txt`, `hwla2vcd.args`, `check_vcd.args` and the rebuilt `hwla_uart_0.vcd`, `hwla_uart_1.vcd` in their build directory.
 

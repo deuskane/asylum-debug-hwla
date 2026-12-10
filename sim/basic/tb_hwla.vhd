@@ -23,6 +23,12 @@
 --                           pulse of both domains ; "" : build and
 --                           elaboration only. A scenario not applicable
 --                           to the generics is an error.
+--              Before each scenario, the sequencer stops both clocks and
+--              starts them together : the probes restart from the sample 0
+--              with the initial seeds, the capture monitor from 0 captures
+--              and the clocks from the same phase,
+--              whatever ran before (a scenario sees the same stimuli alone
+--              and in a list).
 -------------------------------------------------------------------------------
 -- Revisions  :
 -- Date        Version  Author   Description
@@ -35,6 +41,10 @@
 --                               (tb_hwla_<name>_pkg), helpers in
 --                               tb_hwla_bfm_pkg, reset pulse before each
 --                               scenario
+-- 2026-12-10  3.1      mrosiere Clocks stopped and started together before
+--                               each scenario, probes restarted from the
+--                               sample 0 with the initial seeds, capture
+--                               monitor from 0 captures
 -------------------------------------------------------------------------------
 
 library ieee;
@@ -73,6 +83,8 @@ end tb_hwla;
 architecture sim of tb_hwla is
 
   constant C_SCOPE            : string   := "TB_HWLA";
+  constant C_SEED1            : positive := 7;      -- Initial seeds of the SPARSE probes
+  constant C_SEED2            : positive := 11;
   constant C_CFG              : tb_cfg_t := tb_cfg(NB_PROBE, DEPTH, PRE_TRIGGER, TIMESTAMP_WIDTH, CHANGE_ONLY, TDATA_WIDTH,
                                                    TRIG_CLK_PERIOD, EXTRACT_CLK_PERIOD);
 
@@ -158,13 +170,25 @@ begin
   -----------------------------------------------------------------------------
   -- Stimuli of the trigger domain
   -----------------------------------------------------------------------------
-  -- A new sample at each rising edge of trig_clk_i
+  -- A new sample at each rising edge of trig_clk_i. Clock stopped by the
+  -- sequencer (before each scenario) : back to the sample 0 and to the
+  -- initial seeds, as at the start of the simulation
   p_probe : process
-    variable v_seed1 : positive := 7;
-    variable v_seed2 : positive := 11;
+    variable v_seed1 : positive := C_SEED1;
+    variable v_seed2 : positive := C_SEED2;
     variable v_rand  : real;
   begin
-    wait until rising_edge(trig_clk_i);
+    wait until rising_edge(trig_clk_i) or not trig_clk_ena;
+
+    if not trig_clk_ena
+    then
+      v_seed1          := C_SEED1;
+      v_seed2          := C_SEED2;
+      tb_rsp.probe_cnt <= 0;
+      probe_i          <= probe_value(0, NB_PROBE);
+      wait until trig_clk_ena;
+      wait until rising_edge(trig_clk_i);
+    end if;
 
     -- Sample of this rising edge
     history.set(tb_rsp.probe_cnt, probe_i, trigger_i);
@@ -193,12 +217,21 @@ begin
   -- Capture monitor
   -----------------------------------------------------------------------------
   -- armed_o rises just after the rising edge that sampled arm_i = 1, the
-  -- sample of this rising edge is the first one of the capture
+  -- sample of this rising edge is the first one of the capture. Clock
+  -- stopped by the sequencer (before each scenario) : no capture started
   p_arm_monitor : process
   begin
-    wait until rising_edge(tb_rsp.armed);
-    tb_rsp.arm_sample <= tb_rsp.probe_cnt - 1;
-    tb_rsp.nb_arm     <= tb_rsp.nb_arm + 1;
+    wait until rising_edge(tb_rsp.armed) or not trig_clk_ena;
+
+    if not trig_clk_ena
+    then
+      tb_rsp.arm_sample <= 0;
+      tb_rsp.nb_arm     <= 0;
+      wait until trig_clk_ena;
+    else
+      tb_rsp.arm_sample <= tb_rsp.probe_cnt - 1;
+      tb_rsp.nb_arm     <= tb_rsp.nb_arm + 1;
+    end if;
   end process p_arm_monitor;
 
   -----------------------------------------------------------------------------
@@ -279,11 +312,21 @@ begin
 
     for i in 1 to list_length(TESTS_LIST) loop
       -- Reset pulse, stimuli idle (arm_i low, no trigger pulse, COUNT
-      -- probes, tready low) : each scenario starts from reset
+      -- probes, tready low) : each scenario starts from reset.
+      -- Both clocks stopped (each one within its period : p_probe back to
+      -- the sample 0 and to the initial seeds, p_arm_monitor to 0
+      -- captures), then started together :
+      -- the stimuli and the phase between the clocks do not depend on the
+      -- previous scenarios
       tb_req.arm        <= '0';
       tb_req.probe_mode <= MODE_COUNT;
       tb_req.pulses     <= C_NO_PULSE;
       axis_if           <= init_axistream_if_signals(false, C_CFG.tdata_width, 1, 1, 1);
+      trig_clk_ena      <= false;
+      extract_clk_ena   <= false;
+      wait for C_CFG.trig_period + C_CFG.extract_period;
+      trig_clk_ena      <= true;
+      extract_clk_ena   <= true;
       do_reset(C_CFG, trig_clk_i, trig_arst_b_i, extract_clk_i, extract_arst_b_i, tb_req, tb_rsp);
 
       log(ID_LOG_HDR, "TEST " & integer'image(i) & "/" & integer'image(list_length(TESTS_LIST)) & " : " & list_item(TESTS_LIST, i), C_SCOPE);
