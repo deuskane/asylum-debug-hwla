@@ -1,3 +1,4 @@
+_sim_basic                              : Simulation of hwla (basic) with the UVVM AXI-Stream BFM - build only (elaboration, no check), leading _ keeps it out of the CI and of nonreg_sim (scenarios of TESTS_LIST)
 default                                 : Default Target
 lint_ghdl                               : Lint with GHDL (-Wall analysis and elaboration of hwla_wrapper)
 lint_ghdl_synth_all_samples             : Synthesis check of hwla_wrapper, no timestamp, every sample stored
@@ -19,7 +20,6 @@ sim_all_samples_pre_trigger_ignored     : Simulation of hwla (all_samples) - tri
 sim_all_samples_reset_values            : Simulation of hwla (all_samples) - outputs after the reset
 sim_all_samples_sparse                  : Simulation of hwla (all_samples) - sparse probes
 sim_all_samples_stall                   : Simulation of hwla (all_samples) - long stall, arm_i and trigger ignored during the extraction
-sim_basic                               : Simulation of hwla (basic) with the UVVM AXI-Stream BFM - build only (scenarios of TESTS_LIST)
 sim_basic_async_reset                   : Simulation of hwla (basic) - asynchronous reset during an extraction
 sim_basic_back_pressure                 : Simulation of hwla (basic) - random back pressure
 sim_basic_capture                       : Simulation of hwla (basic) - single capture
